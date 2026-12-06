@@ -20,6 +20,27 @@ function Technology:__call(tech)
 end
 setmetatable(Technology, Technology)
 
+-- Recursively checks a technology's prerequisites for another technology.
+---@param technology table Technology prototype
+---@param tech_name string Prerequisite technology name
+---@param visited table Previously checked technologies
+---@return boolean
+local function depends_on(technology, tech_name, visited)
+    if visited[technology.name] then return false end
+    visited[technology.name] = true
+
+    for _, prereq in pairs(technology.prerequisites or {}) do
+        if prereq == tech_name then return true end
+
+        local prerequisite = Technology(prereq)
+        if prerequisite:is_valid() and depends_on(prerequisite, tech_name, visited) then
+            return true
+        end
+    end
+
+    return false
+end
+
 --- Adds an effect to a technology.
 ---@param effect string|number|boolean|table Effect target, modifier value, or complete effect definition
 ---@param effect_type? string Technology effect type; defaults to `"unlock-recipe"`
@@ -205,6 +226,16 @@ function Technology:set_pack_count(pack, count)
     return self
 end
 Technology.set_pack_amount = Technology.set_pack_count
+
+--- Checks if a technology directly or indirectly depends on another technology.
+---@param tech_name string Prerequisite technology name
+---@return boolean
+function Technology:depends_on(tech_name)
+    if self:is_valid('technology') and Technology(tech_name):is_valid() then
+        return depends_on(self, tech_name, {})
+    end
+    return false
+end
 
 --- Adds a prerequisite technology.
 ---@param tech_name string Prerequisite technology name
