@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.28
+Date: December 6, 2026
+  Changes:
+    - Removed spread-on-ticks and runtime code that utilized it.
+      Both mods that previously utilized this feature have swapped over to using Factorio Extended Runtime Library (ferl).
+  Minor Features:
+    - Added Technology:depends_on(), which recursively checks if one technology is a prereq of the other.
+---------------------------------------------------------------------------------------------------
 Version: 2.2.27
 Date: November 23, 2026
   Minor Features:
