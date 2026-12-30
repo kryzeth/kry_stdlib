@@ -53,6 +53,16 @@ function Space:get(object, object_type, opts)
 end
 Space.__call = Space.get
 
+--- Returns the vanilla star's absolute position on the space map.
+--- Requires PlanetsLib.
+---@return number x Absolute horizontal coordinate.
+---@return number y Absolute vertical coordinate.
+local function get_star_position()
+    local orbits = require("__PlanetsLib__/lib/orbits")
+    local star = data.raw["space-location"]["star"]
+    return orbits.get_absolute_position(star)
+end
+
 --- Ensures this function is only used on planet or space location.
 ---@param object StdLib.Data.Space
 ---@param method string
@@ -344,6 +354,20 @@ function Space:isolate(exceptions)
     end
 
     return self
+end
+
+--- Returns whether this body's native orbital center matches the vanilla star.
+--- An omitted native origin defaults to {0, 0}.
+---@return boolean
+function Space:origin_is_star()
+    assert_planet_location(self, "origin_is_star")
+
+    local star_x, star_y = get_star_position()
+    local origin = self.origin
+    local origin_x = origin and (origin.x or origin[1]) or 0
+    local origin_y = origin and (origin.y or origin[2]) or 0
+
+    return origin_x == star_x and origin_y == star_y
 end
 
 -- ----------------------------
