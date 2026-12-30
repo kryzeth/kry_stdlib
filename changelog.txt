@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.29
+Date: December 30, 2026
+  Minor Features:
+    - Added Space:origin_is_star() to detect if planet or space-location orbits the vanilla star (in case it has moved from 0,0)
+---------------------------------------------------------------------------------------------------
 Version: 2.2.28
 Date: December 6, 2026
   Changes:
