@@ -53,16 +53,6 @@ function Space:get(object, object_type, opts)
 end
 Space.__call = Space.get
 
---- Returns the vanilla star's absolute position on the space map.
---- Requires PlanetsLib.
----@return number x Absolute horizontal coordinate.
----@return number y Absolute vertical coordinate.
-local function get_star_position()
-    local orbits = require("__PlanetsLib__/lib/orbits")
-    local star = data.raw["space-location"]["star"]
-    return orbits.get_absolute_position(star)
-end
-
 --- Ensures this function is only used on planet or space location.
 ---@param object StdLib.Data.Space
 ---@param method string
@@ -356,18 +346,66 @@ function Space:isolate(exceptions)
     return self
 end
 
---- Returns whether this body's native orbital center matches the vanilla star.
---- An omitted native origin defaults to {0, 0}.
+--- Returns the straight-line distance between two bodies.
+--- Accounts for native origin offsets. Requires PlanetsLib.
+---@param other StdLib.Data.Space
+---@return number distance Starmap units, not kilometers.
+function Space:distance_to(other)
+    assert_planet_location(self, "distance_to")
+    assert_planet_location(other, "distance_to")
+
+    local orbits = require("__PlanetsLib__/lib/orbits")
+    local ax, ay = orbits.get_absolute_position(self)
+    local bx, by = orbits.get_absolute_position(other)
+
+    return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
+end
+
+--- Returns whether this body belongs to another body's orbital system.
+--- Includes indirect ancestry and checks native origin offsets.
+--- A body does not belong to itself. Requires PlanetsLib.
+---@param other StdLib.Data.Space
 ---@return boolean
-function Space:origin_is_star()
-    assert_planet_location(self, "origin_is_star")
+function Space:belongs_to(other)
+    assert_planet_location(self, "belongs_to")
+    assert_planet_location(other, "belongs_to")
 
-    local star_x, star_y = get_star_position()
-    local origin = self.origin
-    local origin_x = origin and (origin.x or origin[1]) or 0
-    local origin_y = origin and (origin.y or origin[2]) or 0
+    if self.type == other.type and self.name == other.name then return false end
 
-    return origin_x == star_x and origin_y == star_y
+    local orbits = require("__PlanetsLib__/lib/orbits")
+    local prototype = self
+
+    -- follow ancestry until we reach the body orbiting the requested parent
+    if orbits.is_parent(other, prototype) then
+        while prototype.orbit and prototype.orbit.parent do
+            local parent = prototype.orbit.parent
+            if parent.type == other.type and parent.name == other.name then
+                break
+            end
+
+            prototype = data.raw[parent.type][parent.name]
+        end
+    end
+
+    -- native origin takes priority when present
+    if prototype.origin then
+        local x, y = orbits.get_absolute_position(other)
+        local origin = prototype.origin
+        local origin_x = origin.x or origin[1] or 0
+        local origin_y = origin.y or origin[2] or 0
+
+        return origin_x == x and origin_y == y
+    end
+
+    -- otherwise check explicit PlanetsLib orbit
+    local orbit = prototype.orbit
+    if orbit and not orbit._default and orbit.parent then
+        return orbit.parent.type == other.type
+            and orbit.parent.name == other.name
+    end
+
+    -- no origin/explicit orbit means normal star-relative positioning
+    return other.type == "space-location" and other.name == "star"
 end
 
 -- ----------------------------
