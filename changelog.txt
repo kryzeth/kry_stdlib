@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.30
+Date: January 1, 2027
+  Changes:
+    - Replaced Space:origin_is_star() with more generic Space:belongs_to(), adapted from Better Asteroid Belt.
+  Minor Features:
+    - Added Space:distance_to() to calculate the direct linear distance between two objects, using PlanetsLib functions.
+---------------------------------------------------------------------------------------------------
 Version: 2.2.29
 Date: December 30, 2026
   Minor Features:
